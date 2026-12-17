@@ -63,7 +63,7 @@ int parse_custom_args(
                 app_settings->failure_exit = true;
                 break;
             case 't':
-                app_settings->next_stats_delay_ms = atoi(optarg);
+                app_settings->next_stats_delay_ms = atoi(optarg) * 1000;
                 break;
             case 'h':
                 print_help();
