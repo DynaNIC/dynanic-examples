@@ -44,4 +44,20 @@ The script uses a YAML file to apply bulk configurations. Key parameters include
 * **`input_conf`**: Packet types and fields used for hashing (e.g., `ipv4`, `ipv6`, `sorted_input`, `nonfrag_ipv4_tcp`).
 * **`hash_type`**: Algorithm used (`toeplitz` or `simple_xor`).
 * **`hash_key`**: 40-byte hex value, `default`, or `symmetric`.
-* **`reta`**: Defines the automatic distribution range (`queue_min` to `queue_max`).
+* **`reta`**: Defines the automatic distribution range (`queue_min` to `queue_max`). The values are DMA channels, see below.
+
+## RETA values and DPDK queues
+
+The RETA holds absolute DMA channel numbers of the card, not the queue numbers of a DPDK port. The DPDK driver interleaves the channels between the ports, so on a card with two ports:
+
+| DPDK port | Queue 0 | Queue 1 | Queue 2 | Queue n |
+| --- | --- | --- | --- | --- |
+| 0 | channel 0 | channel 2 | channel 4 | channel 2n |
+| 1 | channel 1 | channel 3 | channel 5 | channel 2n + 1 |
+
+Range 1 to 7 from `rss_conf.yaml` therefore also sends packets received on Ethernet interface 0 to channels 1, 3, 5 and 7. An application reading only DPDK port 0 does not get them. With the NDP tools, which use the channel numbers directly, the range can be used as it is.
+
+* A DPDK application writes its own RETA when it starts a port. Run `rss_ctl.py` after the application has started, earlier changes are overwritten.
+* To see which channels a DPDK port uses, start the application and print the RETA with `--dump`.
+* To use only some of the channels in a range, set the items one by one with `--reta_edit`.
+* If the firmware has one RSS component per Ethernet interface, `ifc: all` covers only the component selected by `--index`. Configure the other one with `-i 1`.
