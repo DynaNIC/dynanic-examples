@@ -125,14 +125,8 @@ int main(int argc, char *argv[]) {
     uint32_t q_id = app_settings.q_id;
     uint32_t rx_queues = app_settings.rx_queues;
 
-    if (q_id > rx_queues) {
-        rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: cannot use queue %u, maximum is %u: %s\n",
-                q_id,
-                rx_queues,
-                strerror(-ret)
-        );
-
-        return ret;
+    if (q_id >= rx_queues) {
+        rte_exit(EXIT_FAILURE, "ERROR: cannot use queue %u, only %u queue(s) are started (see --rxq).\n", q_id, rx_queues);
     }
 
     uint16_t ports = 1;
