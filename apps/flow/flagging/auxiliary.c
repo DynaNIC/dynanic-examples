@@ -108,6 +108,7 @@ static void print_help() {
     printf("\t -i, --queue-id <q-id> = Select queue on which rules should be created.\n");
     printf("\t -q, --rxq <q-id> = How many queues will be started.\n");
     printf("\t -d, --debug = Print debug messages.\n");
+    printf("\t -h, --help = Print this help.\n");
 }
 
 /* Parse custum arguments. */
@@ -124,6 +125,8 @@ int parse_custom_args(
         {"queue-id", required_argument, 0, 'i'},
         {"port-id", required_argument, 0, 'p'},
         {"debug", no_argument, 0, 'd'},
+        {"help", no_argument, 0, 'h'},
+        {0,0,0,0}
     };
 
     /* Setup default options. */
@@ -157,11 +160,10 @@ int parse_custom_args(
 
             case 'h':
                 print_help();
-                return -1;
+                rte_exit(0, "");
                 break;
 
             default:
-                rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: Option %c not supported.\n", optopt);
                 print_help();
                 return -1;
                 break;
