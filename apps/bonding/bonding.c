@@ -239,6 +239,9 @@ int main(int argc, char *argv[])
     // Create bonded port
     bond_port_id = setup_bonded_port(&app_settings, mbuf_pool);
 
+    // Print stats for the member ports and for the bonded port.
+    measurement.ports = rte_eth_dev_count_avail();
+
     // Each lcore needs to have its own instance of lcore_arguments otherwise race condition may occure.
     struct lcore_arguments lcore_args[get_worker_cores_cnt()];
 

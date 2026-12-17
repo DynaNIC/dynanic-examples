@@ -291,6 +291,7 @@ int init(int argc, char *argv[],
     app_settings->dpdk.port_conf.rx_adv_conf.rss_conf.rss_hf = RTE_ETH_RSS_IP;
 
     measurement->print_rx = true;
+    measurement->ports = app_settings->dpdk.ports;
 
     ret = time_variables_init(measurement);
     if (ret < 0) {

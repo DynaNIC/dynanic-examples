@@ -15,6 +15,7 @@
 
 struct measurement_settings {
     uint16_t max_ports;
+    uint16_t ports; // number of ports to print stats for
     uint64_t next_stats_delay;
     uint64_t next_stats_time;
     uint64_t *pre_bytes;

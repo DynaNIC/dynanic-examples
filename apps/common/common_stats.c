@@ -33,7 +33,7 @@ void print_simple_stats(struct measurement_settings *measurement)
     struct rte_eth_stats stats;
 
     // Get data for each port.
-    RTE_ETH_FOREACH_DEV(portid) {
+    for (portid = 0; portid < measurement->ports; portid++) {
         rte_eth_stats_get(portid, &stats);
         packets += measurement->print_rx ? stats.ipackets : stats.opackets;
         bytes +=   measurement->print_rx ? stats.ibytes   : stats.obytes;
@@ -133,7 +133,7 @@ void print_stats(struct measurement_settings *measurement)
     uint64_t time_per_window;
     struct timeval current_time_raw;
 
-    RTE_ETH_FOREACH_DEV(portid) {
+    for (portid = 0; portid < measurement->ports; portid++) {
         rte_eth_stats_get(portid, &stats);
         gettimeofday(&current_time_raw, NULL);
 
@@ -174,7 +174,7 @@ void print_stats_total(struct measurement_settings *measurement)
     struct rte_eth_stats stats;
 
     // Get data from each port.
-    RTE_ETH_FOREACH_DEV(portid) {
+    for (portid = 0; portid < measurement->ports; portid++) {
         rte_eth_stats_get(portid, &stats);
         packets += measurement->print_rx ? stats.ipackets : stats.opackets;
         bytes +=   measurement->print_rx ? stats.ibytes : stats.obytes;

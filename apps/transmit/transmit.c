@@ -192,6 +192,7 @@ int init(
     }
 
     measurement->print_rx = false;
+    measurement->ports = app_settings->dpdk.ports;
 
     ret = time_variables_init(measurement);
     if (ret < 0) {
