@@ -1,4 +1,4 @@
-# pkt-blaster.py: Send packets using nfb.
+# flow_transmitter.py: Send packets using nfb.
 # Copyright (C) DynaNIC Semiconductors, Ltd. - All Rights Reserved
 # SPDX-License-Identifier: BSD-3-Clause
 # Author: Pavlina Patova <patova@dyna-nic.com>, August 2026
