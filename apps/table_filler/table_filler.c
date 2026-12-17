@@ -17,6 +17,10 @@
 #include <sys/time.h>
 #include <signal.h>
 
+/* Stop after this many failed insertions in a row. A single failure does not mean that
+   the group is full, an exact match group may still accept other rules. */
+#define MAX_FAILURES_IN_ROW 100000
+
 /* Flag variable to determine when to stop packet processing. */
 static volatile int __stop = 0;
 
@@ -203,6 +207,7 @@ int main(int argc, char *argv[])
     struct rte_flow_error error;
     uint64_t rules_inserted = 0;
     uint64_t rules_failed = 0;
+    uint64_t failures_in_row = 0;
 
     struct timeval current_time_raw;
     uint64_t current_time;
@@ -273,12 +278,19 @@ int main(int argc, char *argv[])
 
         if (!flow) {
             rules_failed++;
+            failures_in_row++;
             if (app_settings.failure_exit) {
-            rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: Creating rule failed: %s (%d).\n", error.message, error.type);
-            break;
+                rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: Creating rule failed: %s (%d).\n", error.message, error.type);
+                break;
+            }
+            if (failures_in_row == MAX_FAILURES_IN_ROW) {
+                rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: No rule could be inserted in %d attempts in a row, stopping. Last error: %s (%d).\n",
+                    MAX_FAILURES_IN_ROW, error.message, error.type);
+                break;
             }
         } else {
             rules_inserted++;
+            failures_in_row = 0;
         }
     }
 
