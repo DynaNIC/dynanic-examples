@@ -58,9 +58,8 @@ int init(
         return ERROR_DONT_CLEANUP;
     }
 
-    if (app_settings->key < 0 || app_settings->key > 5) {
-        rte_exit(EXIT_FAILURE, "ERROR: parse_custom_args() Invalid key value - allowed values are 0-5\n");
-        return ERROR_DONT_CLEANUP;
+    if (app_settings->key != 1 && app_settings->key != 3) {
+        rte_exit(EXIT_FAILURE, "ERROR: Key %u is not supported - allowed values are 1 and 3\n", app_settings->key);
     }
 
     // RX port configuration.

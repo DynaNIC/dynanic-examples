@@ -36,7 +36,7 @@ int parse_custom_args(
         return -2;
 
     app_settings->group = 0;
-    app_settings->key = 0;
+    app_settings->key = 1;
     app_settings->rules = 0;
     app_settings->gen_rand = true;
     app_settings->next_stats_delay_ms = 1000;
@@ -92,7 +92,9 @@ void print_help()
 
     printf("\nApplication specific options:\n");
     printf("\t -g, --group <group_idx> = Group ID. Default value is 0.\n");
-    printf("\t -k, --key <key_type> = Key ID / type. Default value is 0.\n");
+    printf("\t -k, --key <key_type> = Key ID / type. Default value is 1. Supported keys:\n");
+    printf("\t\t 1 = source IPv4 address\n");
+    printf("\t\t 3 = source and destination IPv4 address, IP protocol, source and destination UDP port\n");
     printf("\t -n, --rules <max_rules> = Maximum number of records to be inserted, 0 = unlimited. Default value is 0.\n");
     printf("\t -i, --gen-iter = Iterative rules generation mode. Otherwise random mode. Off by default.\n");
     printf("\t -e, --failure-exit = Exit on first rule insertion failure. Off by default.\n");
