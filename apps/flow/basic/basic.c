@@ -93,7 +93,8 @@ int main(int argc, char *argv[]) {
 
     // Create mbuf.
     struct rte_mempool *mbuf_pool;
-    uint64_t mbuf_size = 1518;
+    // The buffer has to hold the packet together with its metadata header.
+    uint64_t mbuf_size = 2048 + RTE_PKTMBUF_HEADROOM;
     mbuf_pool = rte_pktmbuf_pool_create(
         "pcap_pool",
         mempool_size,
