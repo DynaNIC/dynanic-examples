@@ -89,3 +89,37 @@ struct rte_flow *create_odd_rule(uint16_t portid, uint32_t q_id, struct rte_flow
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
     return rte_flow_create(portid, &attr, pattern, actions, error);
 }
+
+static void print_help() {
+    printf("Usage: ./basic [EAL options] -- [Application options]\n");
+    printf("\nApplication specific options:\n");
+    printf("\t -h, --help = Print this help.\n");
+}
+
+/* Parse custom arguments. */
+int parse_custom_args(int argc, char *argv[]) {
+    int opt;
+    static struct option long_options[] = {
+        {"help", no_argument, 0, 'h'},
+        {0,0,0,0}
+    };
+
+    while ((opt = getopt_long(argc, argv, "h", long_options, NULL)) != -1) {
+        switch (opt) {
+            /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
+            /* Here you can add your own arguments.     */
+            /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
+
+            case 'h':
+                print_help();
+                rte_exit(0, "");
+                break;
+
+            default:
+                print_help();
+                return -1;
+        }
+    }
+
+    return 0;
+}

@@ -69,9 +69,11 @@ int main(int argc, char *argv[]) {
     argc -= ret;
     argv += ret;
 
-    /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
-    /* Here you can add your own arg parsing.   */
-    /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
+    // Parse custom args
+    ret = parse_custom_args(argc, argv);
+    if (ret < 0) {
+        rte_exit(EXIT_FAILURE, "ERROR: parse_custom_args() failed.\n");
+    }
 
     uint32_t rx_queues = 1;
     uint32_t tx_queues = 0;
