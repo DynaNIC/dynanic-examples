@@ -8,6 +8,7 @@
 * Proprietary and confidential, additional license terms may apply.
 */
 
+#include <inttypes.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <stdio.h>
@@ -16,8 +17,8 @@
 #define __DYNANIC_FLAGGING_SET__
 
 struct mark_stat {
-    uint16_t mark_id;
-    uint16_t pkt_cnt;
+    uint32_t mark_id;
+    uint64_t pkt_cnt;
 };
 
 struct mark_set {
@@ -27,7 +28,7 @@ struct mark_set {
 };
 
 struct mark_set *set_create();
-int set_add(struct mark_set *mark_set, uint16_t mark_id, uint16_t pkt_cnt);
+int set_add(struct mark_set *mark_set, uint32_t mark_id, uint64_t pkt_cnt);
 void print_set(struct mark_set *mark_set);
 void set_destroy(struct mark_set *mark_set);
 

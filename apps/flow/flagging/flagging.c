@@ -21,11 +21,11 @@ struct viewer_stats {
     uint64_t flag;
 };
 
-int count_mark(uint16_t pkt_cnt, uint16_t mark_id, struct viewer_stats *stats) {
+int count_mark(uint64_t pkt_cnt, uint32_t mark_id, struct viewer_stats *stats) {
     return set_add(stats->mark, mark_id, pkt_cnt);
 }
 
-void count_flag(uint16_t pkt_cnt, struct viewer_stats *stats) {
+void count_flag(uint64_t pkt_cnt, struct viewer_stats *stats) {
     stats->flag += pkt_cnt;
 }
 
@@ -236,7 +236,7 @@ int main(int argc, char *argv[]) {
         printf("Marked packets: ");
         print_set(viewer_stats.mark);
     } else {
-        printf("Flagged packets: %d\n", viewer_stats.flag);
+        printf("Flagged packets: %" PRIu64 "\n", viewer_stats.flag);
     }
     printf("\nPackets: %" PRIu64 ", Bytes: %" PRIu64 "\n", packets, bytes);
 

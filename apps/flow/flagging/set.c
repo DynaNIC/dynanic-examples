@@ -49,7 +49,7 @@ static int set_add_stat_space(struct mark_set *mark_set) {
     return 0;
 }
 
-int set_add(struct mark_set *mark_set, uint16_t mark_id, uint16_t pkt_cnt) {
+int set_add(struct mark_set *mark_set, uint32_t mark_id, uint64_t pkt_cnt) {
     int ret = 0;
 
     if (mark_set == NULL) {
@@ -88,7 +88,7 @@ void print_set(struct mark_set *mark_set) {
     for (int i = 0; i < mark_set->current_size; i++) {
         if (i != 0)
             printf(",");
-        printf("\"ID_%d\": %d", mark_set->mark_stat[i].mark_id, mark_set->mark_stat[i].pkt_cnt);
+        printf("\"ID_%" PRIu32 "\": %" PRIu64, mark_set->mark_stat[i].mark_id, mark_set->mark_stat[i].pkt_cnt);
     }
     printf("}");
 }
