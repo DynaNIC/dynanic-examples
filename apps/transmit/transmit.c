@@ -61,6 +61,7 @@ int lcore_main(void *arg)
     struct packet_header phdr;
     char *pcap_file = app_settings->pcap_file;
     char *pkt_data,*pkt;
+    int status = 0;
 
     FILE *f = fopen(pcap_file, "r");
     if (f == NULL) {
@@ -70,8 +71,17 @@ int lcore_main(void *arg)
 
     if (fread(&hdr, sizeof(hdr), 1, f) != 1) {
         rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: could not read PCAP header from %s\n", pcap_file);
+        fclose(f);
 		return -1;
 	}
+
+    // Allocate space for packet data, it is reused for all packets.
+    pkt_data = malloc(app_settings->dpdk.mbuf_size);
+    if (pkt_data == NULL) {
+        rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: malloc() failed.\n");
+        fclose(f);
+        return -1;
+    }
 
     while (!stop_loop()) {
         uint16_t nb_tx = 0;
@@ -84,31 +94,27 @@ int lcore_main(void *arg)
             // Next data could not be read. Check if it was due to EOF or other error.
             if (feof(f)) {
                 // Got EOF, therefore no more packets are available. End transmiting successfully.
-                return 0;
+                break;
             }
             else {
                 rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: could not read packet header\n");
-                return -1;
+                status = -1;
+                break;
             }
         }
 
         if (phdr.incl_len > app_settings->dpdk.mbuf_size) {
             rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "Selected packet length is larger then mbuf size (%d > %d).\n", phdr.incl_len, app_settings->dpdk.mbuf_size);
-            return -1;
-        }
-
-        // Allocate space for packet data
-        pkt_data = malloc(phdr.incl_len);
-        if (pkt_data == NULL) {
-            rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: malloc() failed.\n");
-            return -1;
+            status = -1;
+            break;
         }
 
         // Read packet data and add them to the allocated space.
         ret = fread(pkt_data, phdr.incl_len, 1, f);
         if (ret == 0) {
             rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: could not read packet data\n");
-            return -1;
+            status = -1;
+            break;
         }
 
         int something_send = 0;
@@ -129,7 +135,8 @@ int lcore_main(void *arg)
             ret = rte_pktmbuf_alloc_bulk(mbuf_pool, &tx_packet, 1);
             if (ret != 0) {
                 rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: rte_pktmbuf_alloc_bulk() failed.\n");
-                return -rte_errno;
+                status = -rte_errno;
+                goto end;
             }
 
             // Copy packet data
@@ -145,13 +152,15 @@ int lcore_main(void *arg)
 
         if (!something_send) {
             rte_log(RTE_LOG_WARNING, RTE_LOGTYPE_EAL, "WARNING: lcore %u not sending packets due to active transmit_queue setting\n", rte_lcore_id());
-            return 0;
+            break;
         }
     }
 
+end:
     free(pkt_data);
+    fclose(f);
 
-    return 0;
+    return status;
 }
 
 /* Init all necessary components. */
