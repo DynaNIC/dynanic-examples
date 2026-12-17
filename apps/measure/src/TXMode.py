@@ -28,6 +28,7 @@ class TXMode(Mode):
         dpdk_cmd = [
                 self.tx_program_name,
                 "--log-level=error",
+                "--iova-mode=pa",
                 "-l",
                 f"0-{self.lcores}",
         ] + nics
