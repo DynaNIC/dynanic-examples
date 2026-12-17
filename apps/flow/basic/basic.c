@@ -69,9 +69,11 @@ int main(int argc, char *argv[]) {
     argc -= ret;
     argv += ret;
 
-    /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
-    /* Here you can add your own arg parsing.   */
-    /* ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~ */
+    // Parse custom args
+    ret = parse_custom_args(argc, argv);
+    if (ret < 0) {
+        rte_exit(EXIT_FAILURE, "ERROR: parse_custom_args() failed.\n");
+    }
 
     uint32_t rx_queues = 1;
     uint32_t tx_queues = 0;
@@ -93,7 +95,8 @@ int main(int argc, char *argv[]) {
 
     // Create mbuf.
     struct rte_mempool *mbuf_pool;
-    uint64_t mbuf_size = 1518;
+    // The buffer has to hold the packet together with its metadata header.
+    uint64_t mbuf_size = 2048 + RTE_PKTMBUF_HEADROOM;
     mbuf_pool = rte_pktmbuf_pool_create(
         "pcap_pool",
         mempool_size,
@@ -144,10 +147,14 @@ int main(int argc, char *argv[]) {
 
     rte_eth_promiscuous_enable(port_id);
 
-    struct rte_flow_error error;
+    struct rte_flow_error error = {0};
     uint32_t q_id = 0;
-    create_even_rule(port_id, q_id, &error);
-    create_odd_rule(port_id, q_id, &error);
+    if (create_even_rule(port_id, q_id, &error) == NULL ||
+        create_odd_rule(port_id, q_id, &error) == NULL) {
+        rte_eth_dev_stop(port_id);
+        rte_exit(EXIT_FAILURE, "ERROR: Creating rule failed: %s (%d).\n",
+            error.message ? error.message : "no reason given", error.type);
+    }
 
     lcore_main(burst_size, rx_queues);
 

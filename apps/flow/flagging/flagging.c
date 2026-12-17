@@ -21,11 +21,11 @@ struct viewer_stats {
     uint64_t flag;
 };
 
-int count_mark(uint16_t pkt_cnt, uint16_t mark_id, struct viewer_stats *stats) {
+int count_mark(uint64_t pkt_cnt, uint32_t mark_id, struct viewer_stats *stats) {
     return set_add(stats->mark, mark_id, pkt_cnt);
 }
 
-void count_flag(uint16_t pkt_cnt, struct viewer_stats *stats) {
+void count_flag(uint64_t pkt_cnt, struct viewer_stats *stats) {
     stats->flag += pkt_cnt;
 }
 
@@ -125,14 +125,8 @@ int main(int argc, char *argv[]) {
     uint32_t q_id = app_settings.q_id;
     uint32_t rx_queues = app_settings.rx_queues;
 
-    if (q_id > rx_queues) {
-        rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: cannot use queue %u, maximum is %u: %s\n",
-                q_id,
-                rx_queues,
-                strerror(-ret)
-        );
-
-        return ret;
+    if (q_id >= rx_queues) {
+        rte_exit(EXIT_FAILURE, "ERROR: cannot use queue %u, only %u queue(s) are started (see --rxq).\n", q_id, rx_queues);
     }
 
     uint16_t ports = 1;
@@ -154,7 +148,8 @@ int main(int argc, char *argv[]) {
 
     // Create mbuf.
     struct rte_mempool *mbuf_pool;
-    uint64_t mbuf_size = 1518;
+    // The buffer has to hold the packet together with its metadata header.
+    uint64_t mbuf_size = 2048 + RTE_PKTMBUF_HEADROOM;
     mbuf_pool = rte_pktmbuf_pool_create(
         "pcap_pool",
         mempool_size,
@@ -214,11 +209,19 @@ int main(int argc, char *argv[]) {
         rte_exit(EXIT_FAILURE, "ERROR: set_create() failed.\n");
     }
 
-    struct rte_flow_error error;
+    struct rte_flow_error error = {0};
+    struct rte_flow *flow;
     if (app_settings.use_mark)
-        create_mark_rule(port_id, q_id, &error);
+        flow = create_mark_rule(port_id, q_id, &error);
     else
-        create_flag_rule(port_id, q_id, &error);
+        flow = create_flag_rule(port_id, q_id, &error);
+
+    if (flow == NULL) {
+        set_destroy(viewer_stats.mark);
+        rte_eth_dev_stop(port_id);
+        rte_exit(EXIT_FAILURE, "ERROR: Creating rule failed: %s (%d).\n",
+            error.message ? error.message : "no reason given", error.type);
+    }
 
     lcore_main(&app_settings, &viewer_stats, burst_size, rx_queues);
 
@@ -233,7 +236,7 @@ int main(int argc, char *argv[]) {
         printf("Marked packets: ");
         print_set(viewer_stats.mark);
     } else {
-        printf("Flagged packets: %d\n", viewer_stats.flag);
+        printf("Flagged packets: %" PRIu64 "\n", viewer_stats.flag);
     }
     printf("\nPackets: %" PRIu64 ", Bytes: %" PRIu64 "\n", packets, bytes);
 

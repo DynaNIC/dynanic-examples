@@ -147,6 +147,7 @@ int init(int argc, char *argv[],
     app_settings->dpdk.port_conf.rx_adv_conf.rss_conf.rss_hf = RTE_ETH_RSS_IP;
 
     measurement->print_rx = true;
+    measurement->ports = app_settings->dpdk.ports;
 
     ret = time_variables_init(measurement);
     if (ret < 0) {
@@ -212,12 +213,12 @@ int main(int argc, char *argv[])
     }
 
     // Wait for all worker lcores to finish.
-    rte_eal_mp_wait_lcore();
+    int ret_workers = wait_for_workers();
 
     print_simple_stats(&measurement);
 
     cleanup(app_settings.dpdk.ports);
     cleanup_measurement(&measurement);
 
-    return 0;
+    return ret_workers == 0 ? 0 : EXIT_FAILURE;
 }

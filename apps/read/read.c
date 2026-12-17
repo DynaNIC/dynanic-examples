@@ -107,6 +107,7 @@ int init(
     }
 
     measurement->print_rx = true;
+    measurement->ports = app_settings->dpdk.ports;
     measurement->next_stats_delay = app_settings->next_stats_delay_ms;
 
     ret = time_variables_init(measurement);

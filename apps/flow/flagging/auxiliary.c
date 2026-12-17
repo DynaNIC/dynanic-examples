@@ -13,7 +13,7 @@
 /* --------------------------------------------- */
 /* MARK packets with DST IP 128.0.0.1 using ID 5 */
 /* --------------------------------------------- */
-void create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
+struct rte_flow *create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
     /* Pattern specification. */
     struct rte_flow_item_ipv4 ipv4 = {0};
     struct rte_flow_item_ipv4 ipv4_mask = {0};
@@ -51,16 +51,15 @@ void create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *err
     };
 
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
-    struct rte_flow *flow = NULL;
 
     /* Validate and create the flow rule. */
-    flow = rte_flow_create(portid, &attr, pattern, actions, error);
+    return rte_flow_create(portid, &attr, pattern, actions, error);
 }
 
 /* ---------------------------------- */
 /* FLAG packets with DST IP 128.0.0.1 */
 /* ---------------------------------- */
-void create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
+struct rte_flow *create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
     /* Pattern specification. */
     struct rte_flow_item_ipv4 ipv4 = {0};
     struct rte_flow_item_ipv4 ipv4_mask = {0};
@@ -97,10 +96,9 @@ void create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *err
     };
 
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
-    struct rte_flow *flow = NULL;
 
     /* Validate and create the flow rule. */
-    flow = rte_flow_create(portid, &attr, pattern, actions, error);
+    return rte_flow_create(portid, &attr, pattern, actions, error);
 }
 
 static void print_help() {
@@ -110,6 +108,7 @@ static void print_help() {
     printf("\t -i, --queue-id <q-id> = Select queue on which rules should be created.\n");
     printf("\t -q, --rxq <q-id> = How many queues will be started.\n");
     printf("\t -d, --debug = Print debug messages.\n");
+    printf("\t -h, --help = Print this help.\n");
 }
 
 /* Parse custum arguments. */
@@ -126,6 +125,8 @@ int parse_custom_args(
         {"queue-id", required_argument, 0, 'i'},
         {"port-id", required_argument, 0, 'p'},
         {"debug", no_argument, 0, 'd'},
+        {"help", no_argument, 0, 'h'},
+        {0,0,0,0}
     };
 
     /* Setup default options. */
@@ -159,11 +160,10 @@ int parse_custom_args(
 
             case 'h':
                 print_help();
-                return -1;
+                rte_exit(0, "");
                 break;
 
             default:
-                rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: Option %c not supported.\n", optopt);
                 print_help();
                 return -1;
                 break;

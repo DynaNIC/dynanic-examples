@@ -42,6 +42,9 @@ rss:
   # RETA table configuration
   reta:
     # automatic distribution on the selected queue range
+    # NOTE, that the values are absolute DMA channels of the card, not queues of
+    # a DPDK port. On a card with two ports the DPDK driver uses even channels
+    # for port 0 and odd channels for port 1, see README.md.
     queue_min: 1
     queue_max: 7
 

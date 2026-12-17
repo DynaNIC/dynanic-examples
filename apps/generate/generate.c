@@ -73,7 +73,7 @@ int lcore_main(void *arg)
             int ret = rte_pktmbuf_alloc_bulk(mbuf_pool, tx_packets, app_settings->dpdk.burst_size);
             if (ret != 0) {
                 rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: rte_pktmbuf_alloc_bulk() failed.\n");
-                return -rte_errno;
+                return ret;
             }
 
             for (int i = 0; i < app_settings->dpdk.burst_size; i++) {
@@ -131,6 +131,7 @@ int init(int argc, char *argv[],
     }
 
     measurement->print_rx = false;
+    measurement->ports = app_settings->dpdk.ports;
     measurement->next_stats_delay = app_settings->next_stats_delay_ms;
 
     ret = time_variables_init(measurement);
@@ -209,7 +210,7 @@ int main(int argc, char *argv[])
     }
 
     // Wait for all worker lcores to finish.
-    rte_eal_mp_wait_lcore();
+    int ret_workers = wait_for_workers();
 
     // Print stats for the last time.
     printf("\nApplication is ending...\nStats:\n");
@@ -222,5 +223,5 @@ int main(int argc, char *argv[])
     cleanup(app_settings.dpdk.ports);
     cleanup_measurement(&measurement);
 
-    return 0;
+    return ret_workers == 0 ? 0 : EXIT_FAILURE;
 }

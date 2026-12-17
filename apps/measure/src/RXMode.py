@@ -47,6 +47,7 @@ class RXMode(Mode):
         dpdk_cmd = [
                 self.rx_program_name,
                 "--log-level=info",
+                "--iova-mode=pa",
                 "-l",
                 f"0-{self.lcores}",
         ] + nics

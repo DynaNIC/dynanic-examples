@@ -35,7 +35,8 @@ int set_default_dpdk_setts(struct dpdk_settings *dpdk)
     dpdk->mempool_cache_size = 512;
     dpdk->burst_size = 32;
     dpdk->descriptors = 1024;
-    dpdk->mbuf_size = 1518;
+    // The driver counts the metadata header of the received packet into this size.
+    dpdk->mbuf_size = 2048;
 
     dpdk->ports = 1;
 
@@ -176,7 +177,7 @@ void print_dpdk_args_help()
     printf("\t -c, --mempool-cache-size <mempool_cache_size> = Determine mempool cache size to use when creating real mempool struct. Default value for this parameter is 512.\n");
     printf("\t -b, --burst-size <burst_size> = Maximum packets that can be fetched by one call of rte_eth_rx_burst function. Default value for this parameter is 32.\n");
     printf("\t -d, --descriptors <number_of_descriptors> = The number of receive descriptors to allocate for the receive ring. Default value for this parameter is 1024.\n");
-    printf("\t -s, --mbuf-size <mbuf_size> = Maximum size of one packet. Default value for this parameter is 1518 + RTE_PKTMBUF_HEADROOM.\n");
+    printf("\t -s, --mbuf-size <mbuf_size> = Size of the mbuf data buffer without RTE_PKTMBUF_HEADROOM. It has to hold the packet together with its metadata header, larger packets are dropped. Default value for this parameter is 2048.\n");
     printf("\t -p, --ports <number of used ports> = How many ports should be used. Default value for this parameter is 1.\n");
     printf("\t -q, --queues-per-port <number of used queues> = How many queues should inicialized per port. Default value for this parameter is 1.\n");
 }

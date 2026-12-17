@@ -6,9 +6,9 @@
 # Unauthorized copying of this file, via any medium is strictly prohibited.
 # Proprietary and confidential, additional license terms may apply.
 #
-# The script mirrors the rte_flow logic of the DPDK nfb driver (drivers/net/nfb/flow in
-# sn4dc-dpdk), branch vodak-mf-support-generic-v5; the comments name the driver functions
-# each rule comes from. Check them when the driver changes.
+# The script mirrors the rte_flow logic of the DPDK nfb driver (drivers/net/nfb/flow);
+# the comments name the driver functions each rule comes from. Check them when the driver
+# changes.
 
 """Show rte_flow capabilities of the firmware read from the device tree.
 
