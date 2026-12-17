@@ -110,7 +110,7 @@ int main(int argc, char *argv[])
     struct rte_mempool *mbuf_pool;
 
     uint64_t burst_size = 32;
-    uint64_t descriptors = 32;
+    uint64_t descriptors = 1024;
     uint64_t mempool_cache_size = 512;
     // The buffer has to hold the packet together with its metadata header.
     uint64_t mbuf_size = 2048 + RTE_PKTMBUF_HEADROOM;
