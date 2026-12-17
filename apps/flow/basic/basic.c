@@ -145,10 +145,14 @@ int main(int argc, char *argv[]) {
 
     rte_eth_promiscuous_enable(port_id);
 
-    struct rte_flow_error error;
+    struct rte_flow_error error = {0};
     uint32_t q_id = 0;
-    create_even_rule(port_id, q_id, &error);
-    create_odd_rule(port_id, q_id, &error);
+    if (create_even_rule(port_id, q_id, &error) == NULL ||
+        create_odd_rule(port_id, q_id, &error) == NULL) {
+        rte_eth_dev_stop(port_id);
+        rte_exit(EXIT_FAILURE, "ERROR: Creating rule failed: %s (%d).\n",
+            error.message ? error.message : "no reason given", error.type);
+    }
 
     lcore_main(burst_size, rx_queues);
 

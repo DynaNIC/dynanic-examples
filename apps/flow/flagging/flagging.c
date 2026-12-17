@@ -215,11 +215,19 @@ int main(int argc, char *argv[]) {
         rte_exit(EXIT_FAILURE, "ERROR: set_create() failed.\n");
     }
 
-    struct rte_flow_error error;
+    struct rte_flow_error error = {0};
+    struct rte_flow *flow;
     if (app_settings.use_mark)
-        create_mark_rule(port_id, q_id, &error);
+        flow = create_mark_rule(port_id, q_id, &error);
     else
-        create_flag_rule(port_id, q_id, &error);
+        flow = create_flag_rule(port_id, q_id, &error);
+
+    if (flow == NULL) {
+        set_destroy(viewer_stats.mark);
+        rte_eth_dev_stop(port_id);
+        rte_exit(EXIT_FAILURE, "ERROR: Creating rule failed: %s (%d).\n",
+            error.message ? error.message : "no reason given", error.type);
+    }
 
     lcore_main(&app_settings, &viewer_stats, burst_size, rx_queues);
 

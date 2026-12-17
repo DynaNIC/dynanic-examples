@@ -31,7 +31,7 @@ int parse_custom_args(
     struct application_settings *app_settings
 );
 
-void create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
-void create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
+struct rte_flow *create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
+struct rte_flow *create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
 
 #endif //__DYNANIC_FLAGGING_AUX__

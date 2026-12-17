@@ -17,7 +17,7 @@
 
 #include <getopt.h>
 
-void create_even_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
-void create_odd_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
+struct rte_flow *create_even_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
+struct rte_flow *create_odd_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error);
 
 #endif //__DYNANIC_BASIC_AUX__

@@ -15,7 +15,7 @@
 /* ---------------------------------------------------------- */
 /* Send packets with even DST IPv4 address to specified queue */
 /* ---------------------------------------------------------- */
-void create_even_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
+struct rte_flow *create_even_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
     /* Pattern specification. */
     struct rte_flow_item_ipv4 ipv4 = {0};
     struct rte_flow_item_ipv4 ipv4_mask = {0};
@@ -48,14 +48,13 @@ void create_even_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *err
 
     /* Validate and create the flow rule. */
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
-    struct rte_flow *flow = NULL;
-    flow = rte_flow_create(portid, &attr, pattern, actions, error);
+    return rte_flow_create(portid, &attr, pattern, actions, error);
 }
 
 /* -------------------------------------- */
 /* Drop packets with odd dst IPv4 address */
 /* -------------------------------------- */
-void create_odd_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
+struct rte_flow *create_odd_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
     /* Pattern specification. */
     struct rte_flow_item_ipv4 ipv4 = {0};
     struct rte_flow_item_ipv4 ipv4_mask = {0};
@@ -88,6 +87,5 @@ void create_odd_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *erro
 
     /* Validate and create the flow rule. */
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
-    struct rte_flow *flow = NULL;
-    flow = rte_flow_create(portid, &attr, pattern, actions, error);
+    return rte_flow_create(portid, &attr, pattern, actions, error);
 }

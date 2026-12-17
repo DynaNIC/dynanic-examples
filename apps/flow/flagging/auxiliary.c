@@ -13,7 +13,7 @@
 /* --------------------------------------------- */
 /* MARK packets with DST IP 128.0.0.1 using ID 5 */
 /* --------------------------------------------- */
-void create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
+struct rte_flow *create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
     /* Pattern specification. */
     struct rte_flow_item_ipv4 ipv4 = {0};
     struct rte_flow_item_ipv4 ipv4_mask = {0};
@@ -51,16 +51,15 @@ void create_mark_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *err
     };
 
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
-    struct rte_flow *flow = NULL;
 
     /* Validate and create the flow rule. */
-    flow = rte_flow_create(portid, &attr, pattern, actions, error);
+    return rte_flow_create(portid, &attr, pattern, actions, error);
 }
 
 /* ---------------------------------- */
 /* FLAG packets with DST IP 128.0.0.1 */
 /* ---------------------------------- */
-void create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
+struct rte_flow *create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *error) {
     /* Pattern specification. */
     struct rte_flow_item_ipv4 ipv4 = {0};
     struct rte_flow_item_ipv4 ipv4_mask = {0};
@@ -97,10 +96,9 @@ void create_flag_rule(uint16_t portid, uint32_t q_id, struct rte_flow_error *err
     };
 
     struct rte_flow_attr attr = { .ingress = 1, .priority = 0 };
-    struct rte_flow *flow = NULL;
 
     /* Validate and create the flow rule. */
-    flow = rte_flow_create(portid, &attr, pattern, actions, error);
+    return rte_flow_create(portid, &attr, pattern, actions, error);
 }
 
 static void print_help() {
