@@ -2,8 +2,7 @@
 
 This Python script configures Receive Side Scaling (RSS) for the DYNANIC FPGA firmware. It allows you to define hash functions, hash keys, packet input configurations, and manage the Redirection Table (RETA) across Ethernet channels.
 
-This script is based on a CESNET's tool from ndk-app-nic here:
-https://gitlab.liberouter.org/ndk/ndk-app-nic/-/blob/devel/app/sw/ndk_nic_ctl/ndk_nic_ctl/nic_rss.py?ref_type=heads
+This script is based on the RSS configuration tool by CESNET.
 
 An example of a configuration file is in `rss_conf.yaml`.
 
