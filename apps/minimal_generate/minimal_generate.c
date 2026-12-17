@@ -73,7 +73,7 @@ int lcore_main(void *arg)
             ret = rte_pktmbuf_alloc_bulk(mbuf_pool, tx_packets, burst_size);
             if (ret != 0) {
                 rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: rte_pktmbuf_alloc_bulk() failed.\n");
-                return -rte_errno;
+                return ret;
             }
 
             for (int i = 0; i < burst_size; i++) {
@@ -228,7 +228,7 @@ int main(int argc, char *argv[])
     // }
 
     // But in this example only main lcore will do all the work
-    lcore_main(&lcore_args);
+    int ret_main = lcore_main(&lcore_args);
 
     // Wait for all worker lcores to finish.
     rte_eal_mp_wait_lcore();
@@ -244,5 +244,5 @@ int main(int argc, char *argv[])
     rte_eth_dev_stop(port_id);
     rte_eal_cleanup();
 
-    return 0;
+    return ret_main == 0 ? 0 : EXIT_FAILURE;
 }

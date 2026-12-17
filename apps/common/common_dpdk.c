@@ -85,6 +85,20 @@ bool workers_job_assign(unsigned int lcore_id, struct lcore_arguments *lcore_arg
     return true;
 }
 
+int wait_for_workers()
+{
+    unsigned lcore_id;
+    int ret = 0;
+
+    RTE_LCORE_FOREACH_WORKER(lcore_id) {
+        if (rte_eal_wait_lcore(lcore_id) < 0) {
+            ret = -1;
+        }
+    }
+
+    return ret;
+}
+
 int port_init(
     uint16_t port,
     uint16_t rx_queues,

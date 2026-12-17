@@ -135,7 +135,7 @@ int lcore_main(void *arg)
             ret = rte_pktmbuf_alloc_bulk(mbuf_pool, &tx_packet, 1);
             if (ret != 0) {
                 rte_log(RTE_LOG_ERR, RTE_LOGTYPE_EAL, "ERROR: rte_pktmbuf_alloc_bulk() failed.\n");
-                status = -rte_errno;
+                status = ret;
                 goto end;
             }
 
@@ -258,12 +258,12 @@ int main(int argc, char *argv[])
     }
 
     // Wait for all worker lcores to finish.
-    rte_eal_mp_wait_lcore();
+    int ret_workers = wait_for_workers();
 
     print_simple_stats(&measurement);
 
     cleanup(app_settings.dpdk.ports);
     cleanup_measurement(&measurement);
 
-    return 0;
+    return ret_workers == 0 ? 0 : EXIT_FAILURE;
 }

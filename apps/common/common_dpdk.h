@@ -126,6 +126,13 @@ void workers_job_init(struct dpdk_settings *dpdk_setts, void *lcore_param, struc
 bool workers_job_assign(unsigned int lcore_id, struct lcore_arguments *lcore_args);
 
 /**
+ * @brief Wait for all worker lcores to finish.
+ *
+ * @return 0 if all workers succeeded, -1 if any of them returned an error.
+ */
+int wait_for_workers();
+
+/**
  * @brief Free resources associated with allocated ports.
  *
  * @param started_ports Number of started ports.
