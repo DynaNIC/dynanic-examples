@@ -57,7 +57,7 @@ int set_add(struct mark_set *mark_set, uint16_t mark_id, uint16_t pkt_cnt) {
         return -1;
     }
 
-    for (int i = 0; i < mark_set->max_size; i++) {
+    for (int i = 0; i < mark_set->current_size; i++) {
         struct mark_stat* stat = &(mark_set->mark_stat[i]);
 
         if (stat->mark_id == mark_id) {
