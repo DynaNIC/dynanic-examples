@@ -17,10 +17,14 @@
 #include <rte_ethdev.h>
 #include <rte_mbuf.h>
 
+#include <inttypes.h>
 #include <signal.h>
 
 /* Flag variable to determine when to stop packet processing. */
 static volatile int __stop = 0;
+
+/* Number of packets stored to the PCAP files by each lcore. */
+static uint64_t stored_packets[RTE_MAX_LCORE];
 
 /* Handle CTRL+C and kill signals. */
 static void handle_sig(int sig)
@@ -60,6 +64,7 @@ static int lcore_main(void *arg)
     char file_name[50];
     int current_packets = 0;
     int dumped_packets = 1;
+    unsigned int lcore_id = rte_lcore_id();
 
     int start_port = lcore_args->start_index / app_settings->dpdk.queues_per_port;
     int start_queue = lcore_args->start_index % app_settings->dpdk.queues_per_port;
@@ -78,6 +83,7 @@ static int lcore_main(void *arg)
     // Stop loop either when CTRL+C signal or if packet-threshold option is used and threshold is reached.
     while (!stop_loop() && current_packets != app_settings->max_packets_per_queue) {
         uint16_t nb_rx;
+        uint16_t nb_pkts;
         uint16_t port_id;
         uint16_t queue_id;
 
@@ -85,8 +91,18 @@ static int lcore_main(void *arg)
             port_id = index / app_settings->dpdk.queues_per_port;
             queue_id = index % app_settings->dpdk.queues_per_port;
 
+            // With the threshold, read only the packets which can still be stored,
+            // the others stay in the queue.
+            nb_pkts = app_settings->dpdk.burst_size;
+            if (app_settings->check_packet_th) {
+                if (current_packets >= app_settings->max_packets_per_queue) {
+                    break;
+                }
+                nb_pkts = RTE_MIN(nb_pkts, app_settings->max_packets_per_queue - current_packets);
+            }
+
             // Receive packets from port on given queue.
-            nb_rx = rte_eth_rx_burst(port_id, queue_id, bufs, app_settings->dpdk.burst_size);
+            nb_rx = rte_eth_rx_burst(port_id, queue_id, bufs, nb_pkts);
 
             // Save and release read packets.
             for (int i = 0; i < nb_rx; i++) {
@@ -99,10 +115,10 @@ static int lcore_main(void *arg)
                 }
 
                 ret = save_packet(bufs[i], file, &current_packets, app_settings->max_packets_per_queue, app_settings->check_packet_th);
-                if (ret != 0) {
-                    if (current_packets != app_settings->max_packets_per_queue) {
-                        rte_log(RTE_LOG_WARNING, RTE_LOGTYPE_EAL, "WARNING: queue %u and port %u could not save packet.\n", queue_id, port_id);
-                    }
+                if (ret == 0) {
+                    stored_packets[lcore_id]++;
+                } else {
+                    rte_log(RTE_LOG_WARNING, RTE_LOGTYPE_EAL, "WARNING: queue %u and port %u could not save packet.\n", queue_id, port_id);
                 }
                 rte_pktmbuf_free(bufs[i]);
             }
@@ -216,6 +232,12 @@ int main(int argc, char *argv[])
     int ret_workers = wait_for_workers();
 
     print_simple_stats(&measurement);
+
+    uint64_t stored = 0;
+    RTE_LCORE_FOREACH_WORKER(lcore_id) {
+        stored += stored_packets[lcore_id];
+    }
+    printf("Stored packets: %" PRIu64 "\n", stored);
 
     cleanup(app_settings.dpdk.ports);
     cleanup_measurement(&measurement);
