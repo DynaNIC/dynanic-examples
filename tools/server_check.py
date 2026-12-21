@@ -1344,11 +1344,10 @@ def run_t2(report, ctx, dev, gls, stats, args, sizes, duration):
     if error:
         report.error(f"T2 aborted: {error}")
     points = {(p["channels"], p["frame_size"]): p for p in t2["points"]}
-    print_table(report, "Throughput [Gbps]", points, counts, sizes, "gbps", "{:.2f}")
     offered = None
     if gls.has_sm and counts:
-        offered = {s: points[(counts[-1], s)].get("offered_mpps") for s in sizes if (counts[-1], s) in points}
-    print_table(report, "Packet rate [Mpps]", points, counts, sizes, "mpps", "{:.1f}", extra=offered)
+        offered = {s: points[(counts[-1], s)].get("offered_gbps") for s in sizes if (counts[-1], s) in points}
+    print_table(report, "Throughput [Gbps]", points, counts, sizes, "gbps", "{:.2f}", extra=offered)
     print_table(report, "Discarded in DMA [% of received + discarded]", points, counts, sizes,
                 "discard_pct", "{:.1f}")
     if offered:
@@ -1400,7 +1399,6 @@ def run_t3(report, ctx, gls, stats, args, sizes, duration):
         report.error(f"T3 aborted: {error}")
     points = {(p["channels"], p["frame_size"]): p for p in t3["points"]}
     print_table(report, "Throughput [Gbps]", points, counts, sizes, "gbps", "{:.2f}")
-    print_table(report, "Packet rate [Mpps]", points, counts, sizes, "mpps", "{:.1f}")
     return error
 
 
