@@ -1346,8 +1346,6 @@ def run_t2(report, ctx, dev, gls, stats, args, sizes, duration):
     if gls.has_sm and counts:
         offered = {s: points[(counts[-1], s)].get("offered_gbps") for s in sizes if (counts[-1], s) in points}
     print_table(report, "Throughput [Gbps]", points, counts, sizes, "gbps", "{:.2f}", extra=offered)
-    print_table(report, "Discarded in DMA [% of received + discarded]", points, counts, sizes,
-                "discard_pct", "{:.1f}")
     if offered:
         report.line()
         report.line(f" * offered = rate at the GLS generator output (speed meter), {counts[-1]}-channel run")
