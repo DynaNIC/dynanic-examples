@@ -79,7 +79,6 @@ MIB = 1024 ** 2
 PCI_ADDR_RE = re.compile(r"\b([0-9a-fA-F]{4}:[0-9a-fA-F]{2}:[0-9a-fA-F]{2}\.[0-7])\b")
 PCI_ADDR_FULL_RE = re.compile(r"[0-9a-f]{4}:[0-9a-f]{2}:[0-9a-f]{2}\.[0-7]")
 PCIE_GEN = {2.5: 1, 5.0: 2, 8.0: 3, 16.0: 4, 32.0: 5, 64.0: 6}
-SHALLOW_CSTATES = {"POLL", "C1", "C1E"}
 
 
 class PreconditionError(Exception):
@@ -695,7 +694,7 @@ def run_t0(report, dev, args, pci_addrs):
     usable = sorted(core[0] for core in local if 0 not in core)
     ctx.update(node=card_node, cores=usable)
 
-    report.t0_section("CPU", columns=True)
+    report.t0_section("CPU")
     report.row("Model", f"{cpu_model()}, {len(packages)} socket{'s' if len(packages) != 1 else ''}")
     report.row("Physical cores / threads", f"{len(phys_cores)} / {len(online)}")
     smt = read_sysfs("/sys/devices/system/cpu/smt/active")
@@ -705,8 +704,7 @@ def run_t0(report, dev, args, pci_addrs):
     governors = {read_sysfs(f"/sys/devices/system/cpu/cpu{c}/cpufreq/scaling_governor") for c in check_cpus}
     governors.discard(None)
     if governors:
-        report.row("Frequency governor", ",".join(sorted(governors)), "performance",
-                   ok=governors == {"performance"})
+        report.row("Frequency governor", ",".join(sorted(governors)))
     else:
         report.row("Frequency governor", "n/a (no cpufreq)")
     c = check_cpus[0] if check_cpus else 0
@@ -722,10 +720,10 @@ def run_t0(report, dev, args, pci_addrs):
         report.row("Base / max turbo", f"{fmt_ghz(base_ghz)} / {fmt_ghz(max_ghz)} GHz")
     turbo = turbo_state()
     if turbo:
-        report.row("Turbo", turbo, "on", ok=turbo == "on")
+        report.row("Turbo", turbo)
     cstate = deepest_cstate(c)
     if cstate:
-        report.row("Deepest enabled C-state", cstate, "C1", ok=cstate.upper() in SHALLOW_CSTATES)
+        report.row("Deepest enabled C-state", cstate)
     else:
         report.row("Deepest enabled C-state", "n/a (no cpuidle)")
     isolated = read_sysfs("/sys/devices/system/cpu/isolated") or ""
