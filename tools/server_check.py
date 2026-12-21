@@ -60,7 +60,7 @@ CRC_LEN = 4                 # [B] the generators send frames without CRC, it is 
 ETH_L1_OVERHEAD = 20        # [B] preamble + SFD + IPG
 SM_CYCLES = 3               # speed meter measurements averaged per point
 
-QUICK_SIZES = [64, 128, 256, 512, 1518]
+QUICK_SIZES = [64, 128, 256, 512, 1024, 1518]
 FULL_SIZES = list(range(64, 1518, 128)) + [1518]
 MODE_DEFAULTS = {
     "quick": {"sizes": QUICK_SIZES, "duration": 3.0},
@@ -1443,7 +1443,7 @@ def parse_args():
     )
     parser.add_argument("-d", "--device", default="/dev/nfb0", help="NFB device (default: /dev/nfb0)")
     parser.add_argument("-m", "--mode", choices=MODE_DEFAULTS.keys(), default="quick",
-                        help="quick: 5 frame sizes, 3 s per point; full: 64-1518 B sweep, 5 s per point "
+                        help="quick: 6 frame sizes, 3 s per point; full: 64-1518 B sweep, 5 s per point "
                              "(default: quick)")
     parser.add_argument("-t", "--duration", type=float, help="measurement time per point [s] (overrides mode)")
     parser.add_argument("-s", "--sizes", type=parse_int_list,
