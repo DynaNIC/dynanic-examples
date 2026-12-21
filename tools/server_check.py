@@ -23,7 +23,7 @@ Tests:
 The DMA tests use one physical core per DMA channel on the NUMA node of the card and go up to
 the number of usable local cores. Results are printed and stored in a JSON report.
 
-Requirements: root, python packages `nfb` and `ofm`, tools ndp-read, ndp-generate and taskset.
+Requirements: root, python package `nfb`, tools ndp-read, ndp-generate and taskset.
 Optional tools for T0: nfb-info, nfb-eth, nfb-dma, lspci, dmidecode, tuned-adm, systemctl.
 
 Exit codes: 0 = the check completed, 1 = a measurement failed, 2 = a precondition failed,
@@ -54,6 +54,7 @@ import time
 
 VERSION = "1.0.0"
 
+GLS_COMPATIBLE = "cesnet,ofm,gen_loop_switch"  # Device Tree compatible of the GLS modules
 GLS_CLK_FREQ = 200_000_000  # [Hz] fixed assumption, stated in the report header
 CRC_LEN = 4                 # [B] the generators send frames without CRC, it is added by the MAC
 ETH_L1_OVERHEAD = 20        # [B] preamble + SFD + IPG
@@ -297,7 +298,7 @@ def fdt_compatibles(dev):
 
 def gls_nodes(dev, compats):
     names = [os.path.basename(path.rstrip("/")) for path, vals in compats
-             if "cesnet,ofm,gen_loop_switch" in vals]
+             if GLS_COMPATIBLE in vals]
     if names or compats:
         return names
     # Fallback (Device Tree walk not available): the same lookup as gls_mod.py
@@ -1057,12 +1058,146 @@ def check_tools(tools):
             raise MeasurementError(t.failure())
 
 
+class MfbGenerator:
+    """MFB generator of a GLS stream (the registers used here, see the ofm MfbGenerator)."""
+
+    _REG_CONTROL = 0x00          # bit 0 = enable, bit 1 = generating
+    _REG_LENGTH = 0x04
+    _REG_CHANNEL_INCR = 0x08     # bit 8 = bit-reversed channel IDs
+    _REG_CHANNEL_MIN_MAX = 0x0C  # [15:0] = minimum, [31:16] = maximum
+
+    def __init__(self, comp):
+        self._comp = comp
+
+    @property
+    def enabled(self):
+        return self._comp.get_bit(self._REG_CONTROL, 0)
+
+    @enabled.setter
+    def enabled(self, en):
+        self._comp.write32(self._REG_CONTROL, int(en))
+        deadline = time.monotonic() + 1.0
+        while bool(self.generating) != bool(en) and time.monotonic() < deadline:
+            time.sleep(0.001)
+
+    @property
+    def generating(self):
+        return self._comp.get_bit(self._REG_CONTROL, 1)
+
+    @property
+    def frame_length(self):
+        return self._comp.read32(self._REG_LENGTH)
+
+    @frame_length.setter
+    def frame_length(self, length):
+        self._comp.write32(self._REG_LENGTH, length)
+
+    @property
+    def minimum_channel(self):
+        return self._comp.read32(self._REG_CHANNEL_MIN_MAX) & 0xFFFF
+
+    @minimum_channel.setter
+    def minimum_channel(self, ch):
+        self._comp.write32(self._REG_CHANNEL_MIN_MAX, (self.maximum_channel << 16) | (ch & 0xFFFF))
+
+    @property
+    def maximum_channel(self):
+        return self._comp.read32(self._REG_CHANNEL_MIN_MAX) >> 16
+
+    @maximum_channel.setter
+    def maximum_channel(self, ch):
+        self._comp.write32(self._REG_CHANNEL_MIN_MAX, ((ch & 0xFFFF) << 16) | self.minimum_channel)
+
+    @property
+    def channel_increment_reversed(self):
+        return self._comp.get_bit(self._REG_CHANNEL_INCR, 8)
+
+    @channel_increment_reversed.setter
+    def channel_increment_reversed(self, reverse):
+        self._comp.set_bit(self._REG_CHANNEL_INCR, 8, reverse)
+
+
+class SpeedMeter:
+    """Speed meter of a GLS stream, lightweight mode (ticks, status, bytes, clear registers)."""
+
+    _REG_TICKS = 0x00
+    _REG_STATUS = 0x04  # bit 0 = measurement done
+    _REG_BYTES = 0x08
+    _REG_CLEAR = 0x0C
+
+    def __init__(self, comp):
+        self._comp = comp
+
+    def clear_data(self):
+        self._comp.write32(self._REG_CLEAR, 1)
+
+    def measure(self, to=0.1, f=GLS_CLK_FREQ):
+        """Return (bps, None); 0 bps when no data pass within 10 timeouts."""
+        for _ in range(10):
+            if self._comp.read32(self._REG_TICKS):
+                break
+            time.sleep(to)
+        else:
+            return 0.0, None
+        while not self._comp.get_bit(self._REG_STATUS, 0):
+            time.sleep(to)
+        ticks = self._comp.read32(self._REG_TICKS)
+        return self._comp.read32(self._REG_BYTES) * 8 * f / ticks, None
+
+
+class GlsStream:
+    """left2right (l2r) or right2left (r2l) half of a GLS: generator mux, loopback mux, generator, speed meter."""
+
+    def __init__(self, dev, node, comp, gen_name, tx_sm_name, gen_mux, loop_mux, has_sm):
+        self._comp = comp
+        self._gen_mux = gen_mux
+        self._loop_mux = loop_mux
+        self.gen = MfbGenerator(dev.comp_open(node.get_subnode(gen_name)))
+        self.tx_sm = SpeedMeter(dev.comp_open(node.get_subnode(tx_sm_name))) if has_sm else None
+
+    @property
+    def mux_generator(self):
+        """0 = RX stream, 1 = MFB generator, 2 = frame player"""
+        return self._comp.read32(self._gen_mux)
+
+    @mux_generator.setter
+    def mux_generator(self, n):
+        self._comp.write32(self._gen_mux, n)
+
+    @property
+    def mux_loopback(self):
+        """0 = output of the generator mux, 1 = input of the other stream (loopback)"""
+        return self._comp.read32(self._loop_mux)
+
+    @mux_loopback.setter
+    def mux_loopback(self, n):
+        self._comp.write32(self._loop_mux, n)
+
+
+class GenLoopSwitch:
+    """GEN_LOOP_SWITCH firmware component (the subset of the ofm GenLoopSwitch used here)."""
+
+    _REG_MUX_A = 0x00  # loopback mux, l2r
+    _REG_MUX_B = 0x04  # loopback mux, r2l
+    _REG_MUX_C = 0x08  # generator mux, l2r
+    _REG_MUX_D = 0x0C  # generator mux, r2l
+
+    def __init__(self, dev, index):
+        node = dev.fdt_get_compatible(GLS_COMPATIBLE)[index]
+        comp = dev.comp_open(node)
+        # Older firmware has no speed meters (all of them or none)
+        self.speedmeters_exist = node.exist_subnode("l2r_tx_speed_meter")
+        self.l2r = GlsStream(dev, node, comp, "mfb_gen2dma", "l2r_tx_speed_meter",
+                             self._REG_MUX_C, self._REG_MUX_A, self.speedmeters_exist)
+        self.r2l = GlsStream(dev, node, comp, "mfb_gen2eth", "r2l_tx_speed_meter",
+                             self._REG_MUX_D, self._REG_MUX_B, self.speedmeters_exist)
+
+
 class GlsControl:
     """GLS modules: muxes, generators and speed meters. Restores the original mux state."""
 
     def __init__(self, dev, count):
-        from ofm.comp.mfb_tools.debug.gen_loop_switch import GenLoopSwitch
-        self.units = [GenLoopSwitch(dev=dev, index=i) for i in range(count)]
+        self.units = [GenLoopSwitch(dev, i) for i in range(count)]
         self.saved = [(g.l2r.mux_generator, g.l2r.mux_loopback, g.r2l.mux_generator, g.r2l.mux_loopback)
                       for g in self.units]
         self.has_sm = all(g.speedmeters_exist for g in self.units)
@@ -1350,11 +1485,6 @@ def check_preconditions(args):
     except ImportError as e:
         raise PreconditionError(f"python package 'nfb' not available ({e})")
     dma_tests = args.tests & {"t2", "t3"}
-    if dma_tests:
-        try:
-            from ofm.comp.mfb_tools.debug.gen_loop_switch import GenLoopSwitch  # noqa: F401
-        except ImportError as e:
-            raise PreconditionError(f"python package 'ofm' not available ({e})")
     needed = ["taskset"] if dma_tests else []
     needed += ["ndp-read"] if "t2" in args.tests else []
     needed += ["ndp-generate"] if "t3" in args.tests else []
