@@ -8,30 +8,12 @@
 
 import argparse
 import nfb
-import re
 import subprocess
 import sys
 
+from src import gls
 from src.RXMode import RXMode
 from src.TXMode import TXMode
-
-
-def get_gls_cnt(device):
-    fdt_firmware = nfb.Nfb(device).fdt.get_node("firmware")
-
-    gls_count = 0
-    pattern = re.compile(r"^dbg_gls(\d+)$")
-    fdt_mi_pci0_bar0 = fdt_firmware.get_subnode("mi_pci0_bar0")
-
-    for node in fdt_mi_pci0_bar0.nodes:
-        if re.search(pattern, node.name):
-            gls_count += 1
-    print(f"GLS modules: {gls_count}")
-
-    if (gls_count == 0):
-        raise RuntimeError("ERROR: Unsupported NDK firmware, no GLS modules found!")
-
-    return gls_count
 
 
 def main():
@@ -64,7 +46,10 @@ def main():
     if args.queues_per_port is None:
         args.queues_per_port = int(len(nfb_device.ndp.rx) / args.ports)
 
-    args.gls_count = get_gls_cnt(args.dev)
+    gls_count = gls.count(nfb_device)
+    print(f"GLS modules: {gls_count}")
+    if gls_count == 0:
+        raise RuntimeError("ERROR: Unsupported NDK firmware, no GLS modules found!")
     args.file_name = f"{mode_name}-" + args.file_name
 
     # nfb-info -d <path> -q pci

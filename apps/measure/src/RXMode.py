@@ -12,8 +12,7 @@ import signal
 
 from src.Mode import Mode
 from src.common import print_cmd
-
-from ofm.comp.mfb_tools.debug.gen_loop_switch import GenLoopSwitch
+from src import gls
 
 
 class RXMode(Mode):
@@ -22,23 +21,20 @@ class RXMode(Mode):
         self.rx_program_name = args.path_to_executable
         self.other_params = []
 
-        self.gls = [GenLoopSwitch(dev=self.device, index=i) for i in range(args.gls_count)]
+        self.gls = gls.open_all(self.device)
 
 
     def __del__(self):
-        # Return MUX to default state
+        # Stop generators and return MUXes to default state
         super().__del__()
-        for g in self.gls:
-            if g is not None:
-                g.enabled = False
-                g.l2r.mux_generator = 0
+        for g in getattr(self, "gls", []):
+            g.reset()
 
 
     def prepare(self):
         super().prepare()
         for g in self.gls:
-            if g is not None:
-                g.l2r.mux_generator = 1
+            g.l2r.mux_generator = gls.GlsStream.MUX_GEN_GENERATOR
 
 
     def measured_program(self, packet_size):
@@ -67,9 +63,7 @@ class RXMode(Mode):
 
         # Start HW generator with specified packet length.
         for g in self.gls:
-            if g is not None:
-                g.l2r.gen.frame_length = gen_length
-                g.l2r.gen.enabled = True
+            g.l2r.gen_start(length=gen_length)
 
         time.sleep(1)
 
@@ -98,8 +92,7 @@ class RXMode(Mode):
 
         # Stop HW generator.
         for g in self.gls:
-            if g is not None:
-                g.l2r.gen.enabled = False
+            g.l2r.gen_stop()
 
         time.sleep(0.5)
 
